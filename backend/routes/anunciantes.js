@@ -22,7 +22,7 @@ router.get('/', (req, res) => {
   global.db.query(query, values, (err, results) => {
     if (err) {
       console.error('Error al obtener anunciantes:', err);
-      return res.status(500).json({ error: 'Error interno del servidor' });
+      return res.status(500).json({ error: 'Error interno del servidor', detalle: err.code + ': ' + err.message });
     }
     
     res.json(results);
@@ -37,7 +37,7 @@ router.get('/:id', (req, res) => {
   global.db.query(query, [id], (err, results) => {
     if (err) {
       console.error('Error al obtener anunciante por ID:', err);
-      return res.status(500).json({ error: 'Error interno del servidor' });
+      return res.status(500).json({ error: 'Error interno del servidor', detalle: err.code + ': ' + err.message });
     }
     
     if (results.length === 0) {
@@ -55,7 +55,7 @@ router.get('/activos/list', (req, res) => {
   global.db.query(query, (err, results) => {
     if (err) {
       console.error('Error al obtener anunciantes activos:', err);
-      return res.status(500).json({ error: 'Error interno del servidor' });
+      return res.status(500).json({ error: 'Error interno del servidor', detalle: err.code + ': ' + err.message });
     }
     
     res.json(results);
@@ -109,7 +109,7 @@ router.post('/', (req, res) => {
   global.db.query(query, values, (err, result) => {
     if (err) {
       console.error('Error al crear anunciante:', err);
-      return res.status(500).json({ error: 'Error interno del servidor' });
+      return res.status(500).json({ error: 'Error interno del servidor', detalle: err.code + ': ' + err.message });
     }
     
     res.status(201).json({ 
@@ -170,7 +170,7 @@ router.put('/:id', (req, res) => {
   global.db.query(query, values, (err, result) => {
     if (err) {
       console.error('Error al actualizar anunciante:', err);
-      return res.status(500).json({ error: 'Error interno del servidor' });
+      return res.status(500).json({ error: 'Error interno del servidor', detalle: err.code + ': ' + err.message });
     }
     
     if (result.affectedRows === 0) {
@@ -189,7 +189,7 @@ router.delete('/:id', (req, res) => {
   global.db.query(query, [id], (err, result) => {
     if (err) {
       console.error('Error al eliminar anunciante:', err);
-      return res.status(500).json({ error: 'Error interno del servidor' });
+      return res.status(500).json({ error: 'Error interno del servidor', detalle: err.code + ': ' + err.message });
     }
     
     if (result.affectedRows === 0) {
