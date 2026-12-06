@@ -41,7 +41,7 @@ function login(req, res) {
   const { username = '', password = '' } = req.body || {};
   const expectedUsername = process.env.ADMIN_USERNAME;
   const expectedPassword = process.env.ADMIN_PASSWORD;
-  if (!process.env.JWT_SECRET || !expectedUsername || !expectedPassword) {
+  if (!process.env.JWT_SECRET || !expectedUsername || expectedPassword === undefined) {
     return res.status(503).json({ error: 'El acceso administrativo no está configurado en el servidor.' });
   }
   if (!safeEqual(username, expectedUsername) || !safeEqual(password, expectedPassword)) {

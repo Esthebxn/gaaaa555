@@ -69,7 +69,7 @@ const Login = ({ onLogin }) => {
             <label>Contraseña</label>
             <div className="login-input-wrapper">
               <KeyRound className="login-input-icon" />
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="form-input" autoComplete="current-password" required />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="form-input" autoComplete="current-password" />
             </div>
           </div>
 
