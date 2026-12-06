@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, User, LogIn, KeyRound } from 'lucide-react';
+import { BarChart3, User, LogIn } from 'lucide-react';
 import { API_URL } from '../services/api';
 import { setAuthenticated } from './authConfig';
 import './Login.css';
 
 const Login = ({ onLogin }) => {
   const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -18,7 +17,7 @@ const Login = ({ onLogin }) => {
       const response = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ username })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.token) throw new Error(result.error || 'No fue posible iniciar sesión.');
@@ -62,14 +61,6 @@ const Login = ({ onLogin }) => {
                 autoComplete="username"
                 required
               />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label>Contraseña</label>
-            <div className="login-input-wrapper">
-              <KeyRound className="login-input-icon" />
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="form-input" autoComplete="current-password" />
             </div>
           </div>
 

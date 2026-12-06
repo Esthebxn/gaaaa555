@@ -38,16 +38,15 @@ function login(req, res) {
   if (attempt && attempt.resetAt > Date.now() && attempt.count >= MAX_LOGIN_ATTEMPTS) {
     return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.' });
   }
-  const { username = '', password = '' } = req.body || {};
+  const { username = '' } = req.body || {};
   const expectedUsername = process.env.ADMIN_USERNAME;
-  const expectedPassword = process.env.ADMIN_PASSWORD;
-  if (!process.env.JWT_SECRET || !expectedUsername || expectedPassword === undefined) {
+  if (!process.env.JWT_SECRET || !expectedUsername) {
     return res.status(503).json({ error: 'El acceso administrativo no está configurado en el servidor.' });
   }
-  if (!safeEqual(username, expectedUsername) || !safeEqual(password, expectedPassword)) {
+  if (!safeEqual(username, expectedUsername)) {
     const current = attempt && attempt.resetAt > Date.now() ? attempt : { count: 0, resetAt: Date.now() + LOGIN_WINDOW_MS };
     loginAttempts.set(ip, { ...current, count: current.count + 1 });
-    return res.status(401).json({ error: 'Usuario o contraseña incorrectos.' });
+    return res.status(401).json({ error: 'Usuario incorrecto.' });
   }
   loginAttempts.delete(ip);
   return res.json({ token: issueToken(expectedUsername), expiresIn: 28800 });
