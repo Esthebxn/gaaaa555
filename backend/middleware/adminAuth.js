@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const loginAttempts = new Map();
 const MAX_LOGIN_ATTEMPTS = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const ADMIN_USERNAME = 'admin';
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const signature = (value) => crypto.createHmac('sha256', process.env.JWT_SECRET).update(value).digest('base64url');
@@ -39,17 +40,16 @@ function login(req, res) {
     return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.' });
   }
   const { username = '' } = req.body || {};
-  const expectedUsername = process.env.ADMIN_USERNAME;
-  if (!process.env.JWT_SECRET || !expectedUsername) {
+  if (!process.env.JWT_SECRET) {
     return res.status(503).json({ error: 'El acceso administrativo no está configurado en el servidor.' });
   }
-  if (!safeEqual(username, expectedUsername)) {
+  if (!safeEqual(username, ADMIN_USERNAME)) {
     const current = attempt && attempt.resetAt > Date.now() ? attempt : { count: 0, resetAt: Date.now() + LOGIN_WINDOW_MS };
     loginAttempts.set(ip, { ...current, count: current.count + 1 });
     return res.status(401).json({ error: 'Usuario incorrecto.' });
   }
   loginAttempts.delete(ip);
-  return res.json({ token: issueToken(expectedUsername), expiresIn: 28800 });
+  return res.json({ token: issueToken(ADMIN_USERNAME), expiresIn: 28800 });
 }
 
 function requireAdmin(req, res, next) {
