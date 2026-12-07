@@ -31,19 +31,19 @@ test('Nosotros enlaza los valores y usa columnas permitidas', async (t) => {
   });
   assert.equal(created.status, 201);
   assert.equal((await created.json()).id, 7);
-  assert.deepEqual(calls[0], {
-    statement: { sql: 'INSERT INTO nosotros (titulo) VALUES (?)', timeout: 12000 },
-    values: [titulo]
-  });
+  assert.match(calls[0].statement.sql, /INSERT INTO nosotros/);
+  assert.equal(calls[0].statement.timeout, 12000);
+  assert.equal(calls[0].statement.sql.split('?').length - 1, 17);
+  assert.ok(!calls[0].statement.sql.includes('otroCampo'));
+  assert.deepEqual(calls[0].values, [titulo, ...Array(16).fill(null)]);
 
   const updated = await fetch(base + '/7', {
     method: 'PUT', headers, body: JSON.stringify({ titulo, descripcion: null })
   });
   assert.equal(updated.status, 200);
-  assert.deepEqual(calls[1], {
-    statement: { sql: 'UPDATE nosotros SET titulo = ?, descripcion = ? WHERE id = ?', timeout: 12000 },
-    values: [titulo, null, '7']
-  });
+  assert.ok(calls[1].statement.sql.includes('descripcion = CASE WHEN ? THEN ? ELSE descripcion END'));
+  assert.equal(calls[1].statement.timeout, 12000);
+  assert.deepEqual(calls[1].values, [true, titulo, true, null, ...Array(15).fill([false, null]).flat(), '7']);
 
   const rejected = await fetch(base, {
     method: 'POST', headers, body: JSON.stringify({ titulo: { texto: 'Canal' } })

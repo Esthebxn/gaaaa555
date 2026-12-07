@@ -18,6 +18,11 @@ CREATE TABLE IF NOT EXISTS nosotros (
     telefono VARCHAR(20),
     historia TEXT,
     equipo TEXT, -- JSON con información del equipo
+    banner_imagen TEXT,
+    equipo_imagen TEXT,
+    historia_imagen TEXT,
+    mision_imagen TEXT,
+    vision_imagen TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );

@@ -13,7 +13,7 @@ const Live9 = () => {
   const [streamData, setStreamData] = useState(STREAM_FALLBACK);
 
   useEffect(() => {
-    fetch(`${API_URL}/live-stream`)
+    fetch(`${API_URL}/live-stream`, { signal: AbortSignal.timeout(12000) })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

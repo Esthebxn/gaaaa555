@@ -11,32 +11,47 @@ export default function Anunciantes() {
   const [anunciantes, setAnunciantes] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    let vigente = true;
-    fetch(`${API_URL}/anunciantes`)
+    const controller = new AbortController();
+    setLoading(true);
+    setError(false);
+    fetch(`${API_URL}/anunciantes`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
-        if (!vigente) return;
-        setAnunciantes(Array.isArray(data) ? data : []);
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data)) throw new Error('Respuesta inesperada');
+        setAnunciantes(data);
         setLoading(false);
       })
-      .catch((err) => {
-        console.warn("No se pudo cargar anunciantes desde la API:", err);
-        if (vigente) {
-          setAnunciantes([]);
-          setLoading(false);
-        }
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setError(true);
+        setLoading(false);
       });
-    return () => { vigente = false; };
-  }, []);
+    return () => controller.abort();
+  }, [attempt]);
 
   const volverAlListado = () => navigate("/anunciantes");
 
   if (loading) {
-    return <main className="anunciantes-container"><p className="anunciantes-estado">Cargando anunciantes...</p></main>;
+    return <main className="anunciantes-container"><p className="anunciantes-estado" role="status">Cargando anunciantes...</p></main>;
+  }
+
+  if (error) {
+    return (
+      <main className="anunciantes-container">
+        <p className="anunciantes-estado" role="alert">No se pudieron cargar los anunciantes.</p>
+        <button type="button" className="anunciantes-volver" onClick={() => setAttempt((value) => value + 1)}>
+          Reintentar
+        </button>
+      </main>
+    );
   }
 
   if (id) {

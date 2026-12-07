@@ -52,7 +52,7 @@ const Nosotros = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_URL}/nosotros`, { cache: "no-store" })
+    fetch(`${API_URL}/nosotros`, { cache: "no-store", signal: AbortSignal.timeout(12000) })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

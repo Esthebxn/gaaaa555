@@ -24,7 +24,7 @@ export default function Programacion12() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_URL}/programacion`)
+    fetch(`${API_URL}/programacion`, { signal: AbortSignal.timeout(12000) })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
