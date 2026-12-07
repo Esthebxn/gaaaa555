@@ -3,9 +3,18 @@
    ========================================== */
 
 /* Contenedor general de la sección */
+.app:has(> .live9-container-alt) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
 .live9-container-alt {
+  flex: 1 0 0;
+  min-height: 220px;
+  container-type: size;
   width: 100%;
-  padding: 24px 16px;
+  padding: clamp(24px, 5vh, 56px) 16px;
   box-sizing: border-box;
   display: flex;
   justify-content: center;
@@ -17,7 +26,7 @@
 .live9-player-alt {
   position: relative;
   width: 100%;
-  max-width: 960px;
+  max-width: min(960px, calc(100cqh * 16 / 9));
   aspect-ratio: 16 / 9;
   background: #000;
   border-radius: 14px;
@@ -88,7 +97,7 @@
 /* ---------- Tablets ---------- */
 @media (max-width: 768px) {
   .live9-container-alt {
-    padding: 16px 12px;
+    padding: 24px 12px;
   }
 
   .live9-player-alt {
@@ -106,7 +115,7 @@
 /* ---------- Móviles ---------- */
 @media (max-width: 480px) {
   .live9-container-alt {
-    padding: 8px 0;
+    padding: 24px 0;
   }
 
   .live9-player-alt {
