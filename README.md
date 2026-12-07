@@ -1,6 +1,6 @@
 # ZoomTV
 
-[Ver ZoomTV en producci?n](https://zoomtv-web.vercel.app/)
+[Ver ZoomTV en producción](https://zoomtv-web.vercel.app/)
 
 Sistema de ZoomTV Canal 10 con tres partes:
 
