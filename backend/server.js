@@ -62,6 +62,8 @@ app.use('/api/assistant', require('./routes/assistant'));
 app.use('/api/upload', require('./routes/upload'));
 app.get('/', (req, res) => res.json({ message: 'API de ZoomTV funcionando correctamente' }));
 app.get('/api/health', (req, res) => {
+  const revision = process.env.RENDER_GIT_COMMIT;
+  if (revision) res.set('X-ZoomTV-Revision', revision);
   db.query({ sql: 'SELECT 1', timeout: 12000 }, (err) => {
     if (err) return res.status(503).json({ status: 'error', database: 'unavailable' });
     res.json({ status: 'ok', database: 'connected' });
