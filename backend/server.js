@@ -8,6 +8,15 @@ require('dotenv').config();
 
 const app = express();
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin'
+  });
+  next();
+});
 const PORT = process.env.PORT || 3000;
 const uploadDir = process.env.UPLOADS_DIR || path.join(__dirname, 'uploads');
 const db = mysql.createPool({

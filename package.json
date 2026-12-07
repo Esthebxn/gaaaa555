@@ -8,8 +8,9 @@
     "dev:cms": "npm --prefix mysql_cms run dev",
     "dev:api": "npm --prefix backend run dev",
     "build": "npm --prefix Zoomtv2.0respaldo run build",
-    "test": "node --test backend/test/nosotros.test.js",
-    "test:e2e": "node --test scripts/homepage.test.js"
+    "test": "node --test backend/test/*.test.js",
+    "test:e2e": "node --test scripts/homepage.test.js",
+    "test:dashboard": "node --test scripts/dashboard.test.js"
   },
   "devDependencies": {
     "playwright": "^1.64.1"

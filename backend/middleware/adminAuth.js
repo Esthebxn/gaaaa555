@@ -4,6 +4,13 @@ const MAX_LOGIN_ATTEMPTS = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const ADMIN_USERNAME = 'admin';
 
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, attempt] of loginAttempts) {
+    if (attempt.resetAt <= now) loginAttempts.delete(ip);
+  }
+}, LOGIN_WINDOW_MS).unref();
+
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const signature = (value) => crypto.createHmac('sha256', process.env.JWT_SECRET).update(value).digest('base64url');
 
@@ -34,17 +41,23 @@ function verifyToken(token) {
 }
 
 function login(req, res) {
+  res.set('Cache-Control', 'no-store');
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const attempt = loginAttempts.get(ip);
-  if (attempt && attempt.resetAt > Date.now() && attempt.count >= MAX_LOGIN_ATTEMPTS) {
+  const now = Date.now();
+  if (attempt && attempt.resetAt > now && attempt.count >= MAX_LOGIN_ATTEMPTS) {
+    res.set('Retry-After', String(Math.ceil((attempt.resetAt - now) / 1000)));
     return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.' });
   }
   const { username = '' } = req.body || {};
   if (!process.env.JWT_SECRET) {
     return res.status(503).json({ error: 'El acceso administrativo no está configurado en el servidor.' });
   }
+  if (typeof username !== 'string' || username.length > 100) {
+    return res.status(400).json({ error: 'El usuario debe ser texto de hasta 100 caracteres.' });
+  }
   if (!safeEqual(username, ADMIN_USERNAME)) {
-    const current = attempt && attempt.resetAt > Date.now() ? attempt : { count: 0, resetAt: Date.now() + LOGIN_WINDOW_MS };
+    const current = attempt && attempt.resetAt > Date.now() ? attempt : { count: 0, resetAt: now + LOGIN_WINDOW_MS };
     loginAttempts.set(ip, { ...current, count: current.count + 1 });
     return res.status(401).json({ error: 'Usuario incorrecto.' });
   }

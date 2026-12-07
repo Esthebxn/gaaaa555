@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart3, User, LogIn } from 'lucide-react';
 import { API_URL } from '../services/api';
@@ -9,13 +9,18 @@ const Login = ({ onLogin }) => {
   const [username, setUsername] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const pending = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (pending.current) return;
+    pending.current = true;
+    setError('');
     setSubmitting(true);
     try {
       const response = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
+        signal: AbortSignal.timeout(15000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username })
       });
@@ -25,14 +30,17 @@ const Login = ({ onLogin }) => {
       setError('');
       onLogin();
     } catch (err) {
-      setError(err.message || 'No fue posible iniciar sesión.');
+      setError(err.name === 'TimeoutError'
+        ? 'El servidor tardó demasiado. Inténtalo de nuevo.'
+        : err.message || 'No fue posible iniciar sesión.');
     } finally {
+      pending.current = false;
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="login-container">
+    <main className="login-container">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -46,13 +54,18 @@ const Login = ({ onLogin }) => {
           <p>Panel de Administración</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="login-form">
+        <form onSubmit={handleSubmit} className="login-form" aria-busy={submitting}>
           <div className="form-group">
-            <label>Usuario</label>
+            <label htmlFor="cms-username">Usuario</label>
             <div className="login-input-wrapper">
               <User className="login-input-icon" />
               <input
+                id="cms-username"
+                name="username"
                 type="text"
+                maxLength={100}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'cms-login-error' : undefined}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="form-input"
@@ -64,15 +77,15 @@ const Login = ({ onLogin }) => {
             </div>
           </div>
 
-          {error && <div className="login-error">{error}</div>}
+          {error && <div id="cms-login-error" className="login-error" role="alert">{error}</div>}
 
-          <button type="submit" className="primary-btn login-submit">
+          <button type="submit" className="primary-btn login-submit" disabled={submitting}>
             <LogIn className="icon" />
             {submitting ? 'Verificando…' : 'Ingresar'}
           </button>
         </form>
       </motion.div>
-    </div>
+    </main>
   );
 };
 
