@@ -30,7 +30,7 @@ const normalize = (value = '') => String(value).toLocaleLowerCase('es')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9@.+:/-]+/g, ' ').trim();
 
 function query(sql, values = []) {
-  return new Promise((resolve, reject) => global.db.query(sql, values, (error, rows) => error ? reject(error) : resolve(rows)));
+  return new Promise((resolve, reject) => global.db.execute({ sql, timeout: 12000 }, values, (error, rows) => error ? reject(error) : resolve(rows)));
 }
 
 function streamUrl(stream) {
@@ -383,8 +383,8 @@ async function answer(question, faqRows, inheritedIntent = null, req, classified
       || (matchedSection ? matchedSection.category : categories.find((row) => text.includes(normalize(row.categoria)))?.categoria);
     const wantsMostRelevant = matches(text, ['relevante', 'destacada', 'importante', 'principal', 'portada']);
     const rows = askedCategory
-      ? await query(`SELECT id, titulo, contenido, resumen, descripcion, categoria, fecha, fecha_publicacion, fuente, imagen_url, imagen, destacada FROM noticias WHERE activa = TRUE AND categoria = ? ORDER BY ${wantsMostRelevant ? 'destacada DESC, ' : ''}fecha_publicacion DESC, id DESC LIMIT 30`, [askedCategory])
-      : await query(`SELECT id, titulo, contenido, resumen, descripcion, categoria, fecha, fecha_publicacion, fuente, imagen_url, imagen, destacada FROM noticias WHERE activa = TRUE ORDER BY ${wantsMostRelevant ? 'destacada DESC, ' : ''}fecha_publicacion DESC, id DESC LIMIT 60`);
+      ? await query(`SELECT id, titulo, contenido, resumen, descripcion, categoria, fecha, fecha_publicacion, fuente, imagen_url, imagen, destacada FROM noticias WHERE activa = TRUE AND categoria = ? ORDER BY CASE WHEN ? THEN destacada END DESC, fecha_publicacion DESC, id DESC LIMIT 30`, [askedCategory, wantsMostRelevant])
+      : await query(`SELECT id, titulo, contenido, resumen, descripcion, categoria, fecha, fecha_publicacion, fuente, imagen_url, imagen, destacada FROM noticias WHERE activa = TRUE ORDER BY CASE WHEN ? THEN destacada END DESC, fecha_publicacion DESC, id DESC LIMIT 60`, [wantsMostRelevant]);
     if (!rows.length) return `No hay noticias publicadas${askedCategory ? ` en ${askedCategory}` : ''} en este momento.`;
 
     const ignoredWords = new Set(['noticia', 'noticias', 'actualidad', 'nacional', 'nacionales', 'regional', 'regionales', 'deportes', 'deporte', 'musica', 'secciones', 'titular', 'titulares', 'trata', 'sobre', 'dime', 'cuentame', 'cual', 'cuales', 'quiero', 'saber', 'que', 'hay', 'del', 'para', 'una', 'esta', 'este']);

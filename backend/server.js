@@ -16,11 +16,11 @@ const db = mysql.createPool({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'zoomtv_db',
   port: Number(process.env.DB_PORT || 3306),
-  connectTimeout: 30000,
+  connectTimeout: 12000,
   charset: 'utf8mb4',
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0,
+  queueLimit: 30,
   ...(process.env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {})
 });
 
@@ -62,8 +62,8 @@ app.use('/api/assistant', require('./routes/assistant'));
 app.use('/api/upload', require('./routes/upload'));
 app.get('/', (req, res) => res.json({ message: 'API de ZoomTV funcionando correctamente' }));
 app.get('/api/health', (req, res) => {
-  db.query('SELECT 1', (err) => {
-    if (err) return res.status(503).json({ status: 'error', database: 'unavailable', message: err.code || err.message });
+  db.query({ sql: 'SELECT 1', timeout: 12000 }, (err) => {
+    if (err) return res.status(503).json({ status: 'error', database: 'unavailable' });
     res.json({ status: 'ok', database: 'connected' });
   });
 });

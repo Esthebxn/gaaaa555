@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Edit, Trash2, Search, Filter } from 'lucide-react';
 import anunciantesSeed from './anunciantesData';
@@ -30,6 +30,11 @@ const AnunciantesManager = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [saving, setSaving] = useState(false);
+  const savingRequest = useRef(false);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [notice, setNotice] = useState('');
   const [imageUploadsInProgress, setImageUploadsInProgress] = useState({});
   const [editingAnunciante, setEditingAnunciante] = useState(null);
   const [formData, setFormData] = useState({
@@ -54,25 +59,34 @@ const AnunciantesManager = () => {
   }, []);
 
   const cargarAnunciantes = async () => {
+    setListLoading(true);
+    setListError(false);
     try {
       const data = await anunciantesApi.list();
-      if (Array.isArray(data)) setAnunciantes(data);
+      if (!Array.isArray(data)) throw new Error('Respuesta inesperada de anunciantes');
+      setAnunciantes(data);
     } catch (err) {
-      console.warn("API de anunciantes no disponible, usando datos locales:", err);
+      console.warn('API de anunciantes no disponible:', err);
+      setListError(true);
+    } finally {
+      setListLoading(false);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (savingRequest.current) return;
+    setFormError('');
+    setNotice('');
 
     if (Object.values(imageUploadsInProgress).some(Boolean)) {
-      alert('Espera a que termine la subida de las imágenes antes de guardar.');
+      setFormError('Espera a que termine la subida de las imágenes antes de guardar.');
       return;
     }
 
     // Validación básica
     if (!formData.nombre_empresa.trim()) {
-      alert('El nombre de la empresa es requerido');
+      setFormError('El nombre de la empresa es requerido');
       return;
     }
 
@@ -93,24 +107,26 @@ const AnunciantesManager = () => {
       flyer: formData.flyer.trim()
     };
 
+    savingRequest.current = true;
     setSaving(true);
     try {
       if (editingAnunciante) {
         await anunciantesApi.update(editingAnunciante.id, dataToSave);
         setAnunciantes(prev => prev.map(a => a.id === editingAnunciante.id ? { ...a, ...dataToSave } : a));
-        alert('Anunciante actualizado exitosamente');
+        setNotice('Anunciante actualizado exitosamente');
       } else {
         const resp = await anunciantesApi.create(dataToSave);
         const newId = resp?.id;
         if (!newId) throw new Error('El servidor no devolvió el ID del anunciante guardado.');
         setAnunciantes(prev => [...prev, { id: newId, ...dataToSave }]);
-        alert('Anunciante creado exitosamente');
+        setNotice('Anunciante creado exitosamente');
       }
       resetForm();
     } catch (err) {
       console.error(err);
-      alert(err.message || 'No se pudo guardar el anunciante. Intenta nuevamente.');
+      setFormError(err.message || 'No se pudo guardar el anunciante. Intenta nuevamente.');
     } finally {
+      savingRequest.current = false;
       setSaving(false);
     }
   };
@@ -150,6 +166,7 @@ const AnunciantesManager = () => {
   };
 
   const resetForm = () => {
+    setFormError('');
     setFormData({
       nombre_empresa: '',
       contacto: '',
@@ -209,6 +226,7 @@ const AnunciantesManager = () => {
           <Search className="search-icon" />
           <input
             type="text"
+            aria-label="Buscar anunciantes"
             placeholder="Buscar anunciantes..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -233,15 +251,17 @@ const AnunciantesManager = () => {
 
       <SidePanel
         isOpen={showForm}
-        onClose={resetForm}
+        onClose={saving ? undefined : resetForm}
         title={editingAnunciante ? 'Editar Anunciante' : 'Nuevo Anunciante'}
         wide
       >
-            <form onSubmit={handleSubmit} className="form">
+            <form onSubmit={handleSubmit} className="form" aria-busy={saving}>
+              {formError && <p role="alert">{formError}</p>}
               <div className="form-row">
                 <div className="form-group">
-                  <label>Nombre de la Empresa *</label>
+                  <label htmlFor="anunciante-nombre_empresa">Nombre de la Empresa *</label>
                   <input
+                    id="anunciante-nombre_empresa"
                     type="text"
                     value={formData.nombre_empresa}
                     onChange={(e) => setFormData({...formData, nombre_empresa: e.target.value})}
@@ -251,8 +271,9 @@ const AnunciantesManager = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Nombre para Mostrar</label>
+                  <label htmlFor="anunciante-nombre">Nombre para Mostrar</label>
                   <input
+                    id="anunciante-nombre"
                     type="text"
                     value={formData.nombre}
                     onChange={(e) => setFormData({...formData, nombre: e.target.value})}
@@ -265,8 +286,9 @@ const AnunciantesManager = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Contacto</label>
+                  <label htmlFor="anunciante-contacto">Contacto</label>
                   <input
+                    id="anunciante-contacto"
                     type="text"
                     value={formData.contacto}
                     onChange={(e) => setFormData({...formData, contacto: e.target.value})}
@@ -275,8 +297,9 @@ const AnunciantesManager = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Teléfono</label>
+                  <label htmlFor="anunciante-telefono">Teléfono</label>
                   <input
+                    id="anunciante-telefono"
                     type="tel"
                     value={formData.telefono}
                     onChange={(e) => setFormData({...formData, telefono: e.target.value})}
@@ -288,8 +311,9 @@ const AnunciantesManager = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Email</label>
+                  <label htmlFor="anunciante-email">Email</label>
                   <input
+                    id="anunciante-email"
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
@@ -298,8 +322,9 @@ const AnunciantesManager = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Sitio Web</label>
+                  <label htmlFor="anunciante-sitio_web">Sitio Web</label>
                   <input
+                    id="anunciante-sitio_web"
                     type="text"
                     inputMode="url"
                     value={formData.sitio_web}
@@ -311,8 +336,9 @@ const AnunciantesManager = () => {
               </div>
 
               <div className="form-group">
-                <label>Dirección</label>
+                <label htmlFor="anunciante-direccion">Dirección</label>
                 <textarea
+                  id="anunciante-direccion"
                   value={formData.direccion}
                   onChange={(e) => setFormData({...formData, direccion: e.target.value})}
                   rows={2}
@@ -321,8 +347,9 @@ const AnunciantesManager = () => {
               </div>
 
               <div className="form-group">
-                <label>Descripción</label>
+                <label htmlFor="anunciante-descripcion">Descripción</label>
                 <textarea
+                  id="anunciante-descripcion"
                   value={formData.descripcion}
                   onChange={(e) => setFormData({...formData, descripcion: e.target.value})}
                   rows={3}
@@ -332,8 +359,9 @@ const AnunciantesManager = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Categoría</label>
+                  <label htmlFor="anunciante-categoria">Categoría</label>
                   <input
+                    id="anunciante-categoria"
                     type="text"
                     value={formData.categoria}
                     onChange={(e) => setFormData({...formData, categoria: e.target.value})}
@@ -343,8 +371,9 @@ const AnunciantesManager = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Horario</label>
+                  <label htmlFor="anunciante-horario">Horario</label>
                   <input
+                    id="anunciante-horario"
                     type="text"
                     value={formData.horario}
                     onChange={(e) => setFormData({...formData, horario: e.target.value})}
@@ -396,7 +425,7 @@ const AnunciantesManager = () => {
                 </label>
               </div>
               <div className="form-actions">
-                <button type="button" onClick={resetForm} className="secondary-btn">
+                <button type="button" onClick={resetForm} className="secondary-btn" disabled={saving}>
                   Cancelar
                 </button>
                 <button type="submit" className="primary-btn" disabled={saving || Object.values(imageUploadsInProgress).some(Boolean)}>
@@ -405,6 +434,15 @@ const AnunciantesManager = () => {
               </div>
             </form>
       </SidePanel>
+
+      {notice && <p role="status">{notice}</p>}
+      {listLoading && <p role="status">Cargando anunciantes...</p>}
+      {listError && (
+        <div role="alert">
+          <p>No se pudo actualizar la lista desde el servidor. Se muestran los datos disponibles.</p>
+          <button type="button" className="secondary-btn" onClick={cargarAnunciantes}>Reintentar</button>
+        </div>
+      )}
 
       {/* Anunciantes Grid */}
       <div className="items-grid">
@@ -461,9 +499,10 @@ const AnunciantesManager = () => {
         ))}
       </div>
 
-      {filteredAnunciantes.length === 0 && (
+      {!listLoading && !listError && filteredAnunciantes.length === 0 && (
         <div className="empty-state">
-          <p>No se encontraron anunciantes</p>
+          <p>{anunciantes.length ? 'No se encontraron anunciantes con esos filtros.' : 'Aún no hay anunciantes registrados.'}</p>
+          {!anunciantes.length && <button type="button" className="primary-btn" onClick={() => setShowForm(true)}>Nuevo anunciante</button>}
         </div>
       )}
     </motion.div>

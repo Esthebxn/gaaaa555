@@ -4,7 +4,7 @@ async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const token = localStorage.getItem('zoomtv_cms_token');
   if (token) headers.set('Authorization', `Bearer ${token}`);
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const response = await fetch(`${API_URL}${path}`, { signal: AbortSignal.timeout(15000), ...options, headers });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     throw new Error(payload.error || payload.message || 'No fue posible comunicarse con el servidor');

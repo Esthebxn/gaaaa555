@@ -11,7 +11,7 @@ const TVFloatingScreens = () => {
       if (!container) return;
 
       // Limpiar TVs existentes
-      container.innerHTML = '';
+      container.replaceChildren();
 
       // Crear TVs flotantes
       const tvCount = 15; // Cantidad de TVs

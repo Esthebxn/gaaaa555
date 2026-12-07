@@ -87,18 +87,19 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'El título es requerido' });
   }
 
-  const campos = CAMPOS.filter((k) => req.body[k] !== undefined);
+  const campos = CAMPOS.filter((k) => Object.hasOwn(req.body, k));
+  if (campos.some((campo) => req.body[campo] !== null && typeof req.body[campo] !== 'string')) {
+    return res.status(400).json({ error: 'Los campos de Nosotros deben ser texto o null' });
+  }
   const query =
     'INSERT INTO nosotros (' + campos.join(', ') + ') VALUES (' + campos.map(() => '?').join(', ') + ')';
   const values = campos.map((k) => req.body[k]);
 
-  global.db.query(query, values, (err, result) => {
+  global.db.execute({ sql: query, timeout: 12000 }, values, (err, result) => {
     if (err) {
       console.error('Error al crear registro de nosotros:', err);
       return res.status(500).json({
-        error: 'Error al crear Nosotros',
-        codigo: err.code || 'SIN_CODIGO',
-        detalle: err.sqlMessage || err.message
+        error: 'Error al crear Nosotros'
       });
     }
 
@@ -117,11 +118,14 @@ router.put('/:id', (req, res) => {
     return res.status(400).json({ error: 'El título es requerido' });
   }
 
-  const campos = CAMPOS.filter((k) => req.body[k] !== undefined);
+  const campos = CAMPOS.filter((k) => Object.hasOwn(req.body, k));
+  if (campos.some((campo) => req.body[campo] !== null && typeof req.body[campo] !== 'string')) {
+    return res.status(400).json({ error: 'Los campos de Nosotros deben ser texto o null' });
+  }
   const query = 'UPDATE nosotros SET ' + campos.map((k) => k + ' = ?').join(', ') + ' WHERE id = ?';
   const values = [...campos.map((k) => req.body[k]), id];
 
-  global.db.query(query, values, (err, result) => {
+  global.db.execute({ sql: query, timeout: 12000 }, values, (err, result) => {
     if (err) {
       console.error('ERROR MYSQL AL ACTUALIZAR NOSOTROS:', {
         codigo: err.code,
@@ -131,9 +135,7 @@ router.put('/:id', (req, res) => {
       });
 
       return res.status(500).json({
-        error: 'Error al actualizar Nosotros',
-        codigo: err.code || 'SIN_CODIGO',
-        detalle: err.sqlMessage || err.message
+        error: 'Error al actualizar Nosotros'
       });
     }
 

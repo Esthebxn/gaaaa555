@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 
 import Header from "./Header/Header";
 import Chatbot from "./Chatbot/Chatbot";
@@ -31,21 +31,6 @@ function ScrollToRouteContent() {
 }
 
 function App() {
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Simula carga inicial
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 3000); // ⏳ 3 segundos de loading
-    
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (isLoading) {
-    return <Loading />; // 🔥 Se muestra primero el Loading
-  }
-
   return (
     <Router>
       <div className="app">

@@ -278,7 +278,7 @@ const Chatbot = () => {
       <button
         onClick={toggleChat}
         className={`chatbot-floating-button ${isOpen ? 'chat-open' : ''}`}
-        aria-label="Open chat"
+        aria-label="Abrir chat"
       >
       </button>
     </div>
